@@ -2,14 +2,18 @@ package com.capgemini.rag.adapter.out.chat;
 
 import com.capgemini.rag.adapter.out.chat.config.ChatProperties;
 import com.capgemini.rag.application.domain.model.ChatMessage;
+import com.capgemini.rag.application.domain.model.Role;
 import com.capgemini.rag.application.port.out.SendMessagePort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 
 @Component
@@ -40,33 +44,25 @@ public class ChatAdapter implements SendMessagePort {
         /*
          * TODO: #5.3 Send prompt augmented with context instead of raw user message
          */
-        /*
-         * TODO: #4.5 Test different values of ChatProperties.memorySize and its impact on the conversation with LLM
-         */
-        /*
-         * TODO: #4.4 Use ChatProperties.memorySize to limit messages sent to LLM as a conversation history
-         */
-        /*
-         * TODO: #4.3 Test the impact of adding history to the request to LLM
-         * HINT: use ChatClientRequestSpec.messages()
-         */
-        /*
-         * TODO: #4.2 Add historical messages to the request to LLM
-         * HINT: use ChatClientRequestSpec.messages()
-         */
         var response = chatClient.prompt()
+                .messages(toAiMessages(history, chatProperties.memorySize()))
                 .user(message)
                 .call()
                 .content();
         return response;
     }
 
-    /*
-     * TODO: #4.1 Map List<ChatMessage> to List<Message>
-     * HINT: use UserMessage and AssistantMessage
-     */
-    private List<Message> toAiMessages(List<ChatMessage> chatMessage) {
-        return null;
+    private List<Message> toAiMessages(List<ChatMessage> chatMessage, int memorySize) {
+        var history = memorySize >= chatMessage.size()
+                ? chatMessage
+                : chatMessage.subList(chatMessage.size() - memorySize, chatMessage.size());
+        return history.stream().map(msg -> {
+            if (Role.ASSISTANT.equals(msg.getRole())) {
+                return new AssistantMessage(msg.getContent());
+            } else {
+                return new UserMessage(msg.getContent());
+            }
+        }).collect(Collectors.toList());
     }
 
     /*
