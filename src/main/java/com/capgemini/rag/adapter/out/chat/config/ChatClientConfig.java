@@ -10,6 +10,7 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -48,12 +49,12 @@ public class ChatClientConfig {
                                  ChatProperties chatProperties,
                                  VectorStore vectorStore,
                                  VectorStoreProperties vectorStoreProperties) {
-        /*
-         * TODO: #7.2 Configure chatClient to use QuestionAnswerAdvisor
-         */
         var chatClient = ChatClient.builder(chatModel)
                 .defaultSystem(SYSTEM_PROMPT)
-                .defaultAdvisors(buildMessageChatMemoryAdvisor(chatProperties))
+                .defaultAdvisors(
+                        buildMessageChatMemoryAdvisor(chatProperties),
+                        buildQuestionAnswerAdvisor(vectorStore, vectorStoreProperties)
+                )
                 .build();
 
         return chatClient;
@@ -66,21 +67,21 @@ public class ChatClientConfig {
         var advisor = MessageChatMemoryAdvisor
                 .builder(chatMemory)
                 .build();
+
         return advisor;
     }
 
-    /*
-     * TODO: #7.4 Use the prompt template prepared in Task 5 and check how it performs in comparison to the default one
-     *  (see com.capgemini.rag.adapter.out.chat.ChatAdapter.PROMPT_TEMPLATE)
-     * HINT: https://docs.spring.io/spring-ai/reference/api/retrieval-augmented-generation.html#_questionansweradvisor
-     */
-    /*
-     * TODO: #7.1 Build QuestionAnswerAdvisor use default prompt template
-     *  Use the same SearchRequest as imlpemented in Task 2 (see com.capgemini.rag.adapter.out.vectorstore.VectorStoreAdapter.getContext)
-     * HINT https://docs.spring.io/spring-ai/reference/api/retrieval-augmented-generation.html#_questionansweradvisor
-     */
     private QuestionAnswerAdvisor buildQuestionAnswerAdvisor(VectorStore vectorStore,
                                                              VectorStoreProperties vectorStoreProperties) {
-        return null;
+        var request = SearchRequest.builder()
+                .topK(vectorStoreProperties.topK())
+                .similarityThreshold(vectorStoreProperties.similarityThreshold())
+                .build();
+
+        var advisor = QuestionAnswerAdvisor.builder(vectorStore)
+                .searchRequest(request)
+                .build();
+
+        return advisor;
     }
 }

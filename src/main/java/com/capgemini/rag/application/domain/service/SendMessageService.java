@@ -4,7 +4,6 @@ import com.capgemini.rag.application.domain.model.ChatMessage;
 import com.capgemini.rag.application.domain.model.Role;
 import com.capgemini.rag.application.port.in.SendMessageCommand;
 import com.capgemini.rag.application.port.in.SendMessageUc;
-import com.capgemini.rag.application.port.out.GetContextPort;
 import com.capgemini.rag.application.port.out.GetConversationPort;
 import com.capgemini.rag.application.port.out.SaveConversationPort;
 import com.capgemini.rag.application.port.out.SendMessagePort;
@@ -22,16 +21,11 @@ public class SendMessageService implements SendMessageUc {
     private final GetConversationPort getConversationPort;
     private final SaveConversationPort saveConversationPort;
     private final SendMessagePort sendMessagePort;
-    private final GetContextPort getContextPort;
 
-    /*
-     * TODO: #7.3c Remove the code related to the custom implementation of context search
-     */
     @Override
     public void send(SendMessageCommand command) {
         var conversation = getConversationPort.getConversation(command.conversationId());
-        var context = getContextPort.getContext(command.message());
-        var response = sendMessagePort.sendMessage(command.message(), context, conversation.getId());
+        var response = sendMessagePort.sendMessage(command.message(), conversation.getId());
         conversation.getMessages().addAll(List.of(
                         ChatMessage.builder()
                                 .content(command.message())
