@@ -49,6 +49,12 @@ application:
   vectorstore:
     top-k: 3
     similarity-threshold: 0.5
-    pages-per-chunk: 1
     api-key: ${ELASTIC_SEARCH_API_KEY}
     endpoint: ${spring.elasticsearch.uris}
+  text-reader:
+    pages-per-chunk: 1
+  splitter:
+    window-size: 3
+    window-overlapping: 1
+    fix-length-chunk-size: 800
+

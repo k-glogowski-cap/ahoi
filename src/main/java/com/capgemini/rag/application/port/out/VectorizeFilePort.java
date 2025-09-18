@@ -1,9 +1,9 @@
 package com.capgemini.rag.application.port.out;
 
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.ai.document.Document;
 
 import java.util.List;
 
 public interface VectorizeFilePort {
-    List<String> vectorize(MultipartFile file);
+    List<String> vectorize(List<Document> documents);
 }

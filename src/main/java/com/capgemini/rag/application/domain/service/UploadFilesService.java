@@ -3,6 +3,7 @@ package com.capgemini.rag.application.domain.service;
 import com.capgemini.rag.application.port.in.UploadFilesUc;
 import com.capgemini.rag.application.port.out.SaveFileInfoPort;
 import com.capgemini.rag.application.port.out.SaveFilePort;
+import com.capgemini.rag.application.port.out.SplitFilePort;
 import com.capgemini.rag.application.port.out.VectorizeFilePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -21,6 +22,7 @@ public class UploadFilesService implements UploadFilesUc {
     private final SaveFilePort saveFilePort;
     private final SaveFileInfoPort saveFileInfoPort;
     private final VectorizeFilePort vectorizeFilePort;
+    private final SplitFilePort splitFilePort;
 
     @Override
     public void upload(List<MultipartFile> files) {
@@ -28,7 +30,8 @@ public class UploadFilesService implements UploadFilesUc {
 
         files.forEach(file -> {
             var fileInfo = saveFilePort.save(file);
-            vectorizeFilePort.vectorize(file);
+            var chunks = splitFilePort.split(file);
+            vectorizeFilePort.vectorize(chunks);
             saveFileInfoPort.saveFileInfo(fileInfo);
 
         });
