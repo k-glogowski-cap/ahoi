@@ -9,6 +9,7 @@ import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.reader.pdf.config.PdfDocumentReaderConfig;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -35,7 +36,8 @@ public class VectorStoreAdapter implements VectorizeFilePort, DeleteFileChunksPo
     }
 
     @Override
-    public void deleteFileChunks(List<String> ids) {
-        vectorStore.delete(ids);
+    public void deleteFileChunks(String fileName) {
+        var filterExpression = new Filter.Expression(Filter.ExpressionType.EQ, new Filter.Key("file_name"), new Filter.Value(fileName));
+        vectorStore.delete(filterExpression);
     }
 }

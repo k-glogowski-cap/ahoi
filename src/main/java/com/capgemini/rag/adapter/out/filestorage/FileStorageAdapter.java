@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -25,12 +24,10 @@ public class FileStorageAdapter implements SaveFilePort, DeleteFilePort {
 
     private final String uploadDir;
 
-    FileStorageAdapter(@Value("${application.filestore.upload.dir}") String uploadDir) throws IOException {
+    FileStorageAdapter(@Value("${application.filestore.upload.dir}") String uploadDir) {
         var userDir = System.getProperty("user.dir");
         var path = Paths.get(userDir, uploadDir);
         this.uploadDir = path.toAbsolutePath().toString();
-        Files.createDirectories(path);
-        FileUtils.cleanDirectory(path.toFile());
     }
 
     @Override

@@ -6,6 +6,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record VectorStoreProperties(
         Integer topK,
         Double similarityThreshold,
-        Integer pagesPerChunk
+        Integer pagesPerChunk,
+        String apiKey,
+        String endpoint
 ) {
 }

@@ -28,8 +28,7 @@ public class UploadFilesService implements UploadFilesUc {
 
         files.forEach(file -> {
             var fileInfo = saveFilePort.save(file);
-            var chunkIds = vectorizeFilePort.vectorize(file);
-            fileInfo.setChunkIds(chunkIds);
+            vectorizeFilePort.vectorize(file);
             saveFileInfoPort.saveFileInfo(fileInfo);
 
         });

@@ -7,8 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
 
 @Entity
 @AllArgsConstructor
@@ -26,14 +24,4 @@ public class FileInfo {
 
     String filename;
     long size;
-    @Lob
-    String chunkIds;
-
-    public List<String> getChunkIds() {
-        return Arrays.stream(chunkIds.split(",")).toList();
-    }
-
-    public void setChunkIds(List<String> chunkIds) {
-        this.chunkIds = chunkIds.stream().reduce("", (a, b) -> a + "," + b);
-    }
 }

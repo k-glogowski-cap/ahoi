@@ -6,21 +6,15 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
 
-  #  ai:
-  #    azure:
-  #      openai:
-  ##        api-key: ${OPEN_AI_KEY}
-  ##        endpoint: ${OPEN_AI_ENDPOINT}
-  #        chat:
-  #          options:
-  #            model: gpt-4o
-  #            deployment-name: gpt-4o
-  #            api-key:
-  #            endpoint:
-  #        embedding:
-  #          options:
-  #            model: text-embedding-3-small
-  #            deployment-name: text-embedding-3-small
+  ai:
+    vectorstore:
+      elasticsearch:
+        initialize-schema: false
+        index-name: ahoi
+        dimensions: 1536
+        similarity: cosine
+  elasticsearch:
+    uris: ${ELASTIC_SEARCH_ENDPOINT}
 
   datasource:
     url: jdbc:h2:mem:testdb
@@ -56,3 +50,5 @@ application:
     top-k: 3
     similarity-threshold: 0.5
     pages-per-chunk: 1
+    api-key: ${ELASTIC_SEARCH_API_KEY}
+    endpoint: ${spring.elasticsearch.uris}

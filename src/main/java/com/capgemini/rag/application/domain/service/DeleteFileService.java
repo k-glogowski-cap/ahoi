@@ -22,7 +22,7 @@ public class DeleteFileService implements DeleteFileUc {
     @Override
     public void delete(Long id) {
         var fileInfo = getFileInfoPort.getFileInfo(id);
-        deleteFileChunksPort.deleteFileChunks(fileInfo.getChunkIds());
+        deleteFileChunksPort.deleteFileChunks(fileInfo.getFilename());
         deleteFilePort.delete(fileInfo.getFilename());
         deleteFileInfoPort.deleteFileInfo(fileInfo);
     }
