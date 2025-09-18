@@ -31,7 +31,7 @@ public class SendMessageService implements SendMessageUc {
     public void send(SendMessageCommand command) {
         var conversation = getConversationPort.getConversation(command.conversationId());
         var context = getContextPort.getContext(command.message());
-        var response = sendMessagePort.sendMessage(command.message(), context, conversation.getMessages());
+        var response = sendMessagePort.sendMessage(command.message(), context, conversation.getId());
         conversation.getMessages().addAll(List.of(
                         ChatMessage.builder()
                                 .content(command.message())

@@ -8,6 +8,7 @@ import org.springframework.ai.azure.openai.AzureOpenAiChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.context.annotation.Bean;
@@ -50,23 +51,22 @@ public class ChatClientConfig {
         /*
          * TODO: #7.2 Configure chatClient to use QuestionAnswerAdvisor
          */
-        /*
-         * TODO: #6.2 Configure chatClient to use MessageChatMemoryAdvisor
-         */
         var chatClient = ChatClient.builder(chatModel)
                 .defaultSystem(SYSTEM_PROMPT)
+                .defaultAdvisors(buildMessageChatMemoryAdvisor(chatProperties))
                 .build();
 
         return chatClient;
     }
 
-    /*
-     * TODO: #6.1 Build MessageChatMemoryAdvisor and limit max mesages using ChatProperties.memorySize
-     * HINT use MessageWindowChatMemory as ChatMemory
-     * HINT https://docs.spring.io/spring-ai/reference/api/chat-memory.html#_memory_in_chat_client
-     */
     private MessageChatMemoryAdvisor buildMessageChatMemoryAdvisor(ChatProperties chatProperties) {
-        return null;
+        var chatMemory = MessageWindowChatMemory.builder()
+                .maxMessages(chatProperties.memorySize())
+                .build();
+        var advisor = MessageChatMemoryAdvisor
+                .builder(chatMemory)
+                .build();
+        return advisor;
     }
 
     /*
