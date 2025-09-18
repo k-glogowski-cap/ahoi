@@ -37,6 +37,7 @@ dependencies {
     implementation("org.springframework.ai:spring-ai-pdf-document-reader")
 
     implementation("commons-io:commons-io:2.20.0")
+    implementation("org.apache.pdfbox:pdfbox:3.0.5")
 
     runtimeOnly("com.h2database:h2")
 
