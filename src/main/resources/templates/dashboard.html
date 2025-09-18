@@ -1,0 +1,403 @@
+<!-- src/main/resources/templates/dashboard.html -->
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>RAG — Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css"
+          integrity="sha384-zCbKRCUGaJDkqS1kPbPd7TveP5iyJE0EjAuZQTgFLD2ylzuqKfdKlfG/eSrtxUkn" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap">
+
+    <style>
+        /* ===== Matrix Theme Variables ===== */
+        :root {
+            --mx-bg: #000; /* base */
+            --mx-bg2: #031a03; /* panels */
+            --mx-grid: rgba(0, 255, 120, 0.08); /* gridlines */
+            --mx-text: #b1ffcd; /* primary text */
+            --mx-dim: #6ef5a1; /* secondary text */
+            --mx-strong: #00ff95; /* accents */
+            --mx-border: rgba(0, 255, 120, 0.45); /* borders */
+            --mx-danger: #ff4d6d; /* danger */
+            --mx-warning: #e8ff57; /* warning */
+            --mx-focus: #00ffc8; /* focus ring */
+            --mx-shadow: 0 0 0.5rem rgba(0, 255, 120, 0.35), 0 0 1.5rem rgba(0, 255, 120, 0.2);
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            background: var(--mx-bg);
+            color: var(--mx-text);
+            font-family: "Share Tech Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: 0.2px;
+            /* Subtle grid + vignette */
+            background-image: linear-gradient(transparent 31px, var(--mx-grid) 32px),
+            linear-gradient(90deg, transparent 31px, var(--mx-grid) 32px),
+            radial-gradient(1200px 600px at 50% 0%, rgba(0, 255, 120, 0.07), transparent 70%);
+            background-size: 32px 32px, 32px 32px, auto;
+            background-attachment: fixed;
+            position: relative;
+        }
+
+        /* CRT scanlines overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                    to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.18) 3px
+            );
+            pointer-events: none;
+            mix-blend-mode: overlay;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            body::after {
+                display: none;
+            }
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+
+        .navbar .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+
+        /* Navbar */
+        .mx-navbar {
+            background: linear-gradient(180deg, rgba(0, 255, 120, 0.08), rgba(0, 0, 0, 0));
+            border-bottom: 1px solid var(--mx-border);
+            box-shadow: var(--mx-shadow);
+        }
+
+        .mx-brand {
+            color: var(--mx-strong) !important;
+            text-shadow: 0 0 10px rgba(0, 255, 170, 0.5);
+        }
+
+        /* Cards -> Terminal panels */
+        .mx-card {
+            background: linear-gradient(180deg, rgba(0, 255, 120, 0.04), rgba(0, 0, 0, 0.2)), var(--mx-bg2);
+            border: 1px solid var(--mx-border);
+            border-radius: 10px;
+            box-shadow: var(--mx-shadow);
+        }
+
+        .mx-card .card-header {
+            border-bottom: 1px solid var(--mx-border);
+            background: rgba(0, 255, 120, 0.05);
+            color: var(--mx-strong);
+            letter-spacing: 0.8px;
+        }
+
+        /* Lists / tables */
+        .list-group-item, .table {
+            --bs-list-group-bg: transparent;
+            --bs-table-bg: transparent;
+            color: var(--mx-text);
+        }
+
+        .list-group-item {
+            border: 1px dashed var(--mx-border);
+            background: rgba(0, 255, 120, 0.02);
+        }
+
+        .list-group-item + .list-group-item {
+            margin-top: .5rem;
+        }
+
+        .table thead th {
+            color: var(--mx-strong);
+            border-bottom: 1px solid var(--mx-border) !important;
+        }
+
+        .table tbody tr {
+            border-top: 1px dashed var(--mx-border);
+        }
+
+        .truncate {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Forms */
+        .form-control {
+            color: var(--mx-text);
+            background: rgba(0, 255, 120, 0.04);
+            border: 1px solid var(--mx-border);
+        }
+
+        .form-control::placeholder {
+            color: rgba(177, 255, 205, 0.5);
+        }
+
+        .form-control:focus {
+            color: var(--mx-text);
+            background: rgba(0, 255, 120, 0.07);
+            border-color: var(--mx-focus);
+            box-shadow: 0 0 0 .2rem rgba(0, 255, 200, 0.15), var(--mx-shadow);
+            outline: none;
+        }
+
+        /* Buttons (Matrix variants) */
+        .btn-mx-primary {
+            color: #001b10;
+            background: linear-gradient(180deg, var(--mx-strong), #00d67e);
+            border: 1px solid var(--mx-border);
+            text-shadow: 0 0 6px rgba(0, 0, 0, 0.35);
+            box-shadow: var(--mx-shadow);
+        }
+
+        .btn-mx-primary:hover {
+            filter: brightness(1.05);
+        }
+
+        .btn-mx-outline {
+            color: var(--mx-strong);
+            background: transparent;
+            border: 1px solid var(--mx-strong);
+            box-shadow: var(--mx-shadow);
+        }
+
+        .btn-mx-outline:hover {
+            background: rgba(0, 255, 120, 0.08);
+        }
+
+        .btn-mx-danger {
+            color: #1a0006;
+            background: linear-gradient(180deg, var(--mx-danger), #cc3856);
+            border: 1px solid rgba(255, 77, 109, 0.65);
+            box-shadow: 0 0 0.5rem rgba(255, 77, 109, 0.35);
+        }
+
+        .btn-mx-danger-outline {
+            color: var(--mx-danger);
+            background: transparent;
+            border: 1px solid var(--mx-danger);
+            box-shadow: 0 0 0.5rem rgba(255, 77, 109, 0.25);
+        }
+
+        .btn-mx-danger-outline:hover {
+            background: rgba(255, 77, 109, 0.08);
+        }
+
+        /* Alerts */
+        .alert-success {
+            color: #012b19;
+            background: #00ff95;
+            border: 1px solid var(--mx-border);
+        }
+
+        .alert-danger {
+            color: #2b0009;
+            background: #ff6b8a;
+            border: 1px solid rgba(255, 77, 109, 0.65);
+        }
+
+        /* Badges */
+        .badge {
+            background: rgba(0, 255, 120, 0.14) !important;
+            border: 1px solid var(--mx-border);
+            color: var(--mx-strong);
+        }
+
+        /* Accessibility: focus visible */
+        *:focus-visible {
+            outline: 2px solid var(--mx-focus);
+            outline-offset: 2px;
+            border-radius: 6px;
+        }
+
+        /* Optional: subtle glow divider */
+        hr {
+            border-top: 1px dashed var(--mx-border);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+<canvas id="matrixRain" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;"></canvas>
+<nav class="navbar mx-navbar">
+    <div class="container">
+        <a class="navbar-brand fw-bold mx-brand" href="/" th:href="@{/}">RAG_</a>
+        <span class="subtitle">No UX experts were harmed in the making of this project.</span>
+    </div>
+</nav>
+
+<main class="container py-4">
+    <!-- Flash -->
+    <div th:if="${success}" class="alert alert-success" role="alert" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+    <div class="row g-4">
+        <!-- Conversations -->
+        <div class="col-12 col-lg-6">
+            <div class="card mx-card shadow-sm">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h5 class="mb-0">/conversations</h5>
+                    <span class="badge" th:text="${#lists.size(conversations)}">0</span>
+                </div>
+                <div class="card-body">
+                    <!-- Create conversation -->
+                    <form class="row gy-2 gx-2 align-items-center mb-3" th:action="@{/conversations}" method="post">
+                        <div class="col-12 col-sm-8">
+                            <label for="convTitle" class="form-label visually-hidden">Title</label>
+                            <input id="convTitle" name="title" class="form-control"
+                                   placeholder="> new conversation title" required/>
+                        </div>
+                        <div class="col-12 col-sm-4 d-grid">
+                            <button class="btn btn-mx-primary" type="submit">Start ▸</button>
+                        </div>
+                    </form>
+
+                    <div th:if="${#lists.isEmpty(conversations)}" class="text-muted">
+                        no_conversations_found… create_one_above
+                    </div>
+
+                    <ul class="list-group" th:if="${!#lists.isEmpty(conversations)}">
+                        <li class="list-group-item d-flex justify-content-between align-items-start"
+                            th:each="c : ${conversations}">
+                            <div class="me-3 flex-grow-1">
+                                <a class="fw-semibold text-decoration-none d-block truncate"
+                                   style="color: var(--mx-strong)"
+                                   th:text="${c.title}"
+                                   th:href="@{/conversations/{id}(id=${c.id})}">Conversation title</a>
+                                <small class="text-muted"
+                                       th:text="'created ' + ${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}"></small>
+                            </div>
+                            <form th:action="@{/conversations/{id}/delete(id=${c.id})}" method="post" class="ms-2">
+                                <button class="btn btn-sm btn-mx-danger-outline" type="submit"
+                                        onclick="return confirm('Delete this conversation?')">
+                                    delete
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Documents -->
+        <div class="col-12 col-lg-6">
+            <div class="card mx-card shadow-sm">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h5 class="mb-0">/documents</h5>
+                    <span class="badge" th:text="${#lists.size(files)}">0</span>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/files/upload}" method="post" enctype="multipart/form-data" class="mb-3">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-12">
+                                <input class="form-control" type="file" name="files" id="files" multiple
+                                       accept=".pdf"
+                                       aria-describedby="uploadHelp" required/>
+                                <div id="uploadHelp" class="form-text" style="color: var(--mx-dim);">
+                                    select multiple files — supported: PDF
+                                </div>
+                            </div>
+                            <div class="col-12 d-grid d-sm-block">
+                                <button class="btn btn-mx-primary mt-2" type="submit">Upload ↑</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div th:if="${#lists.isEmpty(files)}" class="text-muted">
+                        no_files_uploaded… add_some_above
+                    </div>
+
+                    <div class="table-responsive" th:if="${!#lists.isEmpty(files)}">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                            <tr>
+                                <th scope="col">file</th>
+                                <th scope="col" class="text-end">size</th>
+                                <th scope="col">uploaded</th>
+                                <th scope="col" class="text-end">actions</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="f : ${files}">
+                                <td class="truncate" th:text="${f.filename}">document.pdf</td>
+                                <td class="text-end"
+                                    th:text="${#numbers.formatInteger(T(java.lang.Math).round(f.size / 1024.0), 0)} + ' KB'">
+                                    123 KB
+                                </td>
+                                <td th:text="${#temporals.format(f.createdAt, 'yyyy-MM-dd HH:mm')}">2025-08-21 10:00
+                                </td>
+                                <td class="text-end">
+                                    <form th:action="@{/files/{id}/delete(id=${f.id})}" method="post" class="d-inline">
+                                        <button class="btn btn-sm btn-mx-danger-outline" type="submit"
+                                                onclick="return confirm('Delete this file?')">
+                                            delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Matrix Rain (toggle by removing 'hidden' on canvas) -->
+<script>
+  (() => {
+    const c = document.getElementById('matrixRain');
+    if (!c || c.hasAttribute('hidden')) return;
+    const ctx = c.getContext('2d');
+    let w, h, columns, drops, animationId;
+    const chars = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズヅブプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+    const init = () => {
+      w = c.width = window.innerWidth;
+      h = c.height = window.innerHeight;
+      columns = Math.floor(w / 14);
+      drops = Array(columns).fill(0).map(() => Math.random() * h);
+    };
+
+    const step = () => {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#00ff95';
+      ctx.font = '14px "Share Tech Mono", monospace';
+      for (let i = 0; i < columns; i++) {
+        const ch = chars.charAt(Math.floor(Math.random() * chars.length));
+        const x = i * 14, y = drops[i] * 14;
+        ctx.fillText(ch, x, y);
+        drops[i] = (y > h && Math.random() > 0.975) ? 0 : drops[i] + 1;
+      }
+      animationId = requestAnimationFrame(step);
+    };
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (prefersReduced.matches) return;
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(animationId);
+      init();
+      step();
+    });
+    init();
+    step();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!-- src/main/resources/templates/conversation.html -->
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${conversation.title}">Conversation</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css"
+          integrity="sha384-zCbKRCUGaJDkqS1kPbPd7TveP5iyJE0EjAuZQTgFLD2ylzuqKfdKlfG/eSrtxUkn" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap">
+
+    <style>
+        :root {
+            --mx-bg: #000;
+            --mx-bg2: #031a03;
+            --mx-grid: rgba(0, 255, 120, 0.08);
+            --mx-text: #b1ffcd;
+            --mx-dim: #6ef5a1;
+            --mx-strong: #00ff95;
+            --mx-border: rgba(0, 255, 120, 0.45);
+            --mx-danger: #ff4d6d;
+            --mx-focus: #00ffc8;
+            --mx-shadow: 0 0 0.5rem rgba(0, 255, 120, 0.35), 0 0 1.5rem rgba(0, 255, 120, 0.2);
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            background: var(--mx-bg);
+            color: var(--mx-text);
+            font-family: "Share Tech Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background-image: linear-gradient(transparent 31px, var(--mx-grid) 32px),
+            linear-gradient(90deg, transparent 31px, var(--mx-grid) 32px),
+            radial-gradient(1200px 600px at 50% 0%, rgba(0, 255, 120, 0.07), transparent 70%);
+            background-size: 32px 32px, 32px 32px, auto;
+            background-attachment: fixed;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.18) 3px);
+            mix-blend-mode: overlay;
+        }
+
+        .navbar .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mx-navbar {
+            background: linear-gradient(180deg, rgba(0, 255, 120, 0.08), rgba(0, 0, 0, 0));
+            border-bottom: 1px solid var(--mx-border);
+            box-shadow: var(--mx-shadow);
+        }
+
+        .mx-brand {
+            color: var(--mx-strong) !important;
+            text-shadow: 0 0 10px rgba(0, 255, 170, 0.5);
+        }
+
+        .mx-card {
+            background: linear-gradient(180deg, rgba(0, 255, 120, 0.04), rgba(0, 0, 0, 0.2)), var(--mx-bg2);
+            border: 1px solid var(--mx-border);
+            border-radius: 10px;
+            box-shadow: var(--mx-shadow);
+        }
+
+        .mx-card .card-header {
+            border-bottom: 1px solid var(--mx-border);
+            background: rgba(0, 255, 120, 0.05);
+            color: var(--mx-strong);
+        }
+
+        .chat {
+            height: 62vh;
+            overflow-y: auto;
+            /*background: rgba(0,255,120,0.02);*/
+            background-color: rgba(0, 0, 0, 0.8) !important;
+            border: 1px dashed var(--mx-border);
+            border-radius: .75rem;
+            padding: 1rem;
+            box-shadow: inset 0 0 1.5rem rgba(0, 255, 120, 0.08);
+        }
+
+        .msg {
+            max-width: 85%;
+            padding: .75rem 1rem;
+            border-radius: 1rem;
+        }
+
+        .msg-user {
+            margin-left: auto;
+            color: #001b10;
+            background: linear-gradient(180deg, #00ff95, #00d67e);
+            box-shadow: var(--mx-shadow);
+            border: 1px solid var(--mx-border);
+            border-radius: 1rem 0.5rem 1rem 1rem;
+        }
+
+        .msg-assistant {
+            margin-right: auto;
+            background: rgba(0, 255, 120, 0.07);
+            border: 1px dashed var(--mx-border);
+            border-radius: 0.5rem 1rem 1rem 1rem;
+        }
+
+        .msg pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .msg-assistant pre {
+            color: #6c757d;
+        }
+
+        .msg-meta {
+            font-size: .75rem;
+            color: var(--mx-dim);
+            margin-top: .25rem;
+        }
+
+        .msg-meta-user {
+            margin-left: auto;
+        }
+
+        .msg-meta-assistant {
+            margin-right: auto;
+        }
+
+        .form-control {
+            color: var(--mx-text);
+            background: rgba(0, 255, 120, 0.04);
+            border: 1px solid var(--mx-border);
+        }
+
+        .form-control:focus {
+            color: var(--mx-text);
+            background: rgba(0, 255, 120, 0.07);
+            border-color: var(--mx-focus);
+            box-shadow: 0 0 0 .2rem rgba(0, 255, 200, 0.15), var(--mx-shadow);
+            outline: none;
+        }
+
+        .btn-mx-primary {
+            color: #001b10;
+            background: linear-gradient(180deg, var(--mx-strong), #00d67e);
+            border: 1px solid var(--mx-border);
+            box-shadow: var(--mx-shadow);
+        }
+
+        .btn-mx-outline {
+            color: var(--mx-strong);
+            background: transparent;
+            border: 1px solid var(--mx-strong);
+            box-shadow: var(--mx-shadow);
+        }
+
+        *:focus-visible {
+            outline: 2px solid var(--mx-focus);
+            outline-offset: 2px;
+            border-radius: 6px;
+        }
+
+        .alert-success {
+            color: #012b19;
+            background: #00ff95;
+            border: 1px solid var(--mx-border);
+        }
+
+        .alert-danger {
+            color: #2b0009;
+            background: #ff6b8a;
+            border: 1px solid rgba(255, 77, 109, 0.65);
+        }
+
+        textarea {
+            background-color: rgba(0, 0, 0, 0.8) !important
+        }
+    </style>
+</head>
+<body>
+<!-- Optional Rain -->
+<canvas id="matrixRain" class="position-fixed top-0 start-0 w-100 h-100" style="z-index:-1;"></canvas>
+
+<nav class="navbar mx-navbar">
+    <div class="container">
+        <a class="navbar-brand fw-bold mx-brand" href="/" th:href="@{/}">RAG_</a>
+        <span class="subtitle">No UX experts were harmed in the making of this project.</span>
+    </div>
+</nav>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0" th:text="${conversation.title}">Conversation Title</h4>
+        <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-mx-outline" th:href="@{/}">← back</a>
+            <form th:action="@{/conversations/{id}/delete(id=${conversation.id})}" method="post" class="d-inline">
+                <button class="btn btn-sm btn-mx-outline" style="border-color: #ff4d6d; color: #ff6b8a"
+                        type="submit" onclick="return confirm('Delete this conversation?')">
+                    delete
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Flash -->
+    <div th:if="${success}" class="alert alert-success" role="alert" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+    <!-- Chat Thread -->
+    <div class="chat d-flex flex-column gap-3" id="chat">
+        <div th:each="m : ${conversation.messages}" class="d-flex flex-column">
+            <div class="msg" th:classappend="${m.role.toString()}=='USER' ? ' msg-user' : ' msg-assistant'">
+                <pre th:text="${m.content}">Message content</pre>
+            </div>
+            <div class="msg-meta"
+                 th:classappend="${m.role.toString()}=='USER' ? ' msg-meta-user' : ' msg-meta-assistant'"
+                 th:text="${#strings.capitalize(m.role)} + ' • ' + ${#temporals.format(m.createdAt, 'yyyy-MM-dd HH:mm')}">
+                User • 2025-08-21 10:00
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(conversation.messages)}" class="text-muted">
+            no_messages_yet… send_one_below
+        </div>
+    </div>
+
+    <!-- Composer -->
+    <form class="mt-3" th:action="@{/conversations/{id}/messages(id=${conversation.id})}" method="post">
+        <div class="mb-2">
+            <label for="content" class="form-label">your_message</label>
+            <textarea id="content" name="content" class="form-control" rows="3" required
+                      placeholder="> ask a question…"></textarea>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-mx-primary" type="submit">Send ▸</button>
+            <a class="btn btn-mx-outline" th:href="@{/}">Dashboard</a>
+        </div>
+    </form>
+</main>
+
+<script>
+  // Auto-scroll to bottom
+  const el = document.getElementById('chat');
+  if (el) el.scrollTop = el.scrollHeight;
+
+  // Optional Rain (toggle by removing 'hidden' on canvas)
+  (() => {
+    const c = document.getElementById('matrixRain');
+    if (!c || c.hasAttribute('hidden')) return;
+    const ctx = c.getContext('2d');
+    let w, h, columns, drops, animationId;
+    const chars = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズヅブプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const init = () => {
+      w = c.width = window.innerWidth;
+      h = c.height = window.innerHeight;
+      columns = Math.floor(w / 14);
+      drops = Array(columns).fill(0).map(() => Math.random() * h);
+    };
+    const step = () => {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#00ff95';
+      ctx.font = '14px "Share Tech Mono", monospace';
+      for (let i = 0; i < columns; i++) {
+        const ch = chars.charAt(Math.floor(Math.random() * chars.length));
+        const x = i * 14, y = drops[i] * 14;
+        ctx.fillText(ch, x, y);
+        drops[i] = (y > h && Math.random() > 0.975) ? 0 : drops[i] + 1;
+      }
+      animationId = requestAnimationFrame(step);
+    };
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (prefersReduced.matches) return;
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(animationId);
+      init();
+      step();
+    });
+    init();
+    step();
+  })();
+</script>
+</body>
+</html>
