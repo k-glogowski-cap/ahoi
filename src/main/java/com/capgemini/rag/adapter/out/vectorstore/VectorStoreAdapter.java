@@ -34,11 +34,8 @@ public class VectorStoreAdapter implements VectorizeFilePort, DeleteFileChunksPo
         return split.stream().map(Document::getId).toList();
     }
 
-    /*
-     * TODO: #8.1 Delete chunks with given ids
-     * HINT use VectorStore.delete
-     */
     @Override
     public void deleteFileChunks(List<String> ids) {
+        vectorStore.delete(ids);
     }
 }
