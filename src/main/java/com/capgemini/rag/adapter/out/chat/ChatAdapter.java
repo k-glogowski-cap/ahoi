@@ -10,7 +10,6 @@ import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 
 @Component
@@ -55,14 +54,11 @@ public class ChatAdapter implements SendMessagePort {
          * TODO: #4.2 Add historical messages to the request to LLM
          * HINT: use ChatClientRequestSpec.messages()
          */
-        /*
-         * TODO: #3.4 Send user message to LLM and collect the answer
-         * HINT: use ChatClient.prompt()
-         * HINT: https://docs.spring.io/spring-ai/reference/api/chatclient.html#_chatclient_responses
-         */
-        return context.stream()
-                .map(Document::toString)
-                .collect(Collectors.joining("\n\n\n++++++++++++++++++++++++++++++++++++++++++\n\n\n"));
+        var response = chatClient.prompt()
+                .user(message)
+                .call()
+                .content();
+        return response;
     }
 
     /*
