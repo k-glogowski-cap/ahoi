@@ -9,6 +9,7 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.pdf.PagePdfDocumentReader;
 import org.springframework.ai.reader.pdf.config.PdfDocumentReaderConfig;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
+import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,9 +25,6 @@ public class VectorStoreAdapter implements VectorizeFilePort, GetContextPort, De
 
     @Override
     public List<String> vectorize(MultipartFile file) {
-        /*
-         * TODO: #2.3a Test the different values of pagesPerDocument
-         */
         var pdfReader = new PagePdfDocumentReader(file.getResource(),
                 PdfDocumentReaderConfig.builder()
                         .withPagesPerDocument(vectorStoreProperties.pagesPerChunk())
@@ -49,22 +47,14 @@ public class VectorStoreAdapter implements VectorizeFilePort, GetContextPort, De
     /*
      * TODO: #7.3a Remove the code related to the custom implementation of context search
      */
-    /*
-     * TODO: #2.3a Test the different values of topK and similarityThreshold
-     */
     @Override
     public List<Document> getContext(String message) {
-        /*
-         * TODO: #2.1 Create SearchRequest and set the following properties query, topK, similarityThreshold
-         * HINT: Use SearchRequest
-         * HINT: https://docs.spring.io/spring-ai/reference/api/vectordbs.html#api-overview
-         */
+        var request = SearchRequest.builder()
+                .query(message)
+                .topK(vectorStoreProperties.topK())
+                .similarityThreshold(vectorStoreProperties.similarityThreshold())
+                .build();
 
-        /*
-         * TODO: #2.2 Perform similarity search using vector store and search request
-         * HINT: Use SearchRequest
-         * HINT: https://docs.spring.io/spring-ai/reference/api/vectordbs.html#api-overview
-         */
-        return List.of();
+        return vectorStore.similaritySearch(request);
     }
 }
