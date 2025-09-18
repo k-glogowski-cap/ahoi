@@ -9,6 +9,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Component;
 
@@ -19,14 +20,18 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 public class ChatAdapter implements SendMessagePort {
-    /*
-     * TODO: #5.4 Test different variants of the prompt template
-     */
-    /*
-     * TODO: #5.1 Prepare prompt template
-     * HINT: https://docs.spring.io/spring-ai/reference/api/prompt.html#_prompttemplate
-     */
     private static final String PROMPT_TEMPLATE = """
+            {query}
+            
+            Context information is below, surrounded by ---------------------
+            
+            ---------------------
+            {question_answer_context}
+            ---------------------
+            
+            Given the context and provided history information and not prior knowledge,
+            reply to the user comment. If the answer is not in the context, inform
+            the user that you can't answer the question.
             """;
 
     private final ChatClient chatClient;
@@ -41,12 +46,10 @@ public class ChatAdapter implements SendMessagePort {
          * TODO: #6.5 Ensure that only messages from the conversation with given Id are used as conversation history
          * HINT: https://docs.spring.io/spring-ai/reference/api/chat-memory.html#_memory_in_chat_client
          */
-        /*
-         * TODO: #5.3 Send prompt augmented with context instead of raw user message
-         */
+        var prompt = this.createPrompt(message, context);
         var response = chatClient.prompt()
                 .messages(toAiMessages(history, chatProperties.memorySize()))
-                .user(message)
+                .user(prompt)
                 .call()
                 .content();
         return response;
@@ -65,14 +68,10 @@ public class ChatAdapter implements SendMessagePort {
         }).collect(Collectors.toList());
     }
 
-    /*
-     * TODO: #5.2 Create prompt using:
-     *  PROMPT_TEMPLATE
-     *  user message
-     *  context
-     * HINT: https://docs.spring.io/spring-ai/reference/api/prompt.html#_prompttemplate
-     */
     private String createPrompt(String message, List<Document> context) {
-        return null;
+        var promptTemplate = new PromptTemplate(PROMPT_TEMPLATE);
+        promptTemplate.add("query", message);
+        promptTemplate.add("question_answer_context", context);
+        return promptTemplate.render();
     }
 }
