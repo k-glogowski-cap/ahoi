@@ -1,4 +1,4 @@
-package com.capgemini.rag.adapter.out.splitter.config;
+package com.capgemini.rag.adapter.out.reader.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
