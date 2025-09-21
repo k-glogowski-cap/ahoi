@@ -7,6 +7,7 @@ import com.capgemini.rag.application.port.in.SendMessageUc;
 import com.capgemini.rag.application.port.out.GetConversationPort;
 import com.capgemini.rag.application.port.out.SaveConversationPort;
 import com.capgemini.rag.application.port.out.SendMessagePort;
+import com.capgemini.rag.application.port.out.ValidateUserQueryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,11 +22,16 @@ public class SendMessageService implements SendMessageUc {
     private final GetConversationPort getConversationPort;
     private final SaveConversationPort saveConversationPort;
     private final SendMessagePort sendMessagePort;
+    private final ValidateUserQueryPort validateUserQueryPort;
 
     @Override
     public void send(SendMessageCommand command) {
         var conversation = getConversationPort.getConversation(command.conversationId());
-        var response = sendMessagePort.sendMessage(command.message(), conversation.getId());
+        var valid = validateUserQueryPort.validate(command.message());
+        var response = valid ?
+                sendMessagePort.sendMessage(command.message(), conversation.getId()) :
+                "I cannot answer you question.";
+
         conversation.getMessages().addAll(List.of(
                         ChatMessage.builder()
                                 .content(command.message())
