@@ -2,6 +2,8 @@ package com.capgemini.rag.adapter.out.chat.config;
 
 import com.azure.ai.openai.OpenAIClientBuilder;
 import com.azure.core.credential.AzureKeyCredential;
+import com.capgemini.rag.adapter.out.chat.helper.HydeQueryRewriter;
+import com.capgemini.rag.adapter.out.chat.helper.QueryRewriter;
 import com.capgemini.rag.adapter.out.vectorstore.config.VectorStoreProperties;
 import org.springframework.ai.azure.openai.AzureOpenAiChatModel;
 import org.springframework.ai.azure.openai.AzureOpenAiChatOptions;
@@ -10,10 +12,15 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
+import java.util.Objects;
 
 @Configuration
 public class ChatClientConfig {
@@ -48,13 +55,71 @@ public class ChatClientConfig {
     public ChatClient chatClient(ChatModel chatModel,
                                  ChatProperties chatProperties,
                                  VectorStore vectorStore,
-                                 VectorStoreProperties vectorStoreProperties) {
+                                 VectorStoreProperties vectorStoreProperties,
+                                 // ZeroShotQueryRewriter queryRewriter
+                                 // SubQueriesQueryRewriter queryRewriter
+                                 // StepBackQueryRewriter queryRewriter
+                                 HydeQueryRewriter queryRewriter
+    ) {
         var chatClient = ChatClient.builder(chatModel)
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultAdvisors(
                         buildMessageChatMemoryAdvisor(chatProperties),
-                        buildQuestionAnswerAdvisor(vectorStore, vectorStoreProperties)
+                        buildQuestionAnswerAdvisor(vectorStore, vectorStoreProperties, queryRewriter)
                 )
+                .build();
+
+        return chatClient;
+    }
+
+    @Bean(name = "ZeroshotRewriterChatClient")
+    public ChatClient zeroshotRewritterChatClient(ChatModel chatModel) {
+        var chatClient = ChatClient.builder(chatModel)
+                .defaultSystem("""
+                        You are a helpful assistant that generates multiple search queries based on a single input query.
+                        Perform query expansion. If there are multiple common ways of phrasing a user question or common synonyms for key words in the question, make sure to return multiple versions of the query with the different phrasings.
+                        If there are acronyms or words you are not familiar with, do not try to rephrase them.
+                        Return 3 different versions of the question.
+                        """)
+                .build();
+
+        return chatClient;
+    }
+
+    @Bean(name = "SubQueriesRewriterChatClient")
+    public ChatClient subQueriesRewriterChatClient(ChatModel chatModel) {
+        var chatClient = ChatClient.builder(chatModel)
+                .defaultSystem("""
+                        You are a helpful assistant that generates search queries based on a single input query.
+                        Perform query decomposition. Given a user question, break it down into distinct sub questions that you need to answer in order to answer the original question.
+                        If there are acronyms or words you are not familiar with, do not try to rephrase them.
+                        """)
+                .build();
+
+        return chatClient;
+    }
+
+    @Bean(name = "StepBackRewriterChatClient")
+    public ChatClient stepBackRewriterChatClient(ChatModel chatModel) {
+        var chatClient = ChatClient.builder(chatModel)
+                .defaultSystem("""
+                        You are an expert at taking a specific question and extracting a more generic question that gets at the underlying principles needed to answer the specific question.
+                        Given a specific user question, write more generic question that needs to be answered in order to answer the specific question.
+                        If you don't recognize a word or acronym, do not try to rewrite it.
+                        Write concise questions.
+                        """)
+                .build();
+
+        return chatClient;
+    }
+
+    @Bean(name = "HydeRewriterChatClient")
+    public ChatClient hydeRewriterChatClient(ChatModel chatModel) {
+        var chatClient = ChatClient.builder(chatModel)
+                .defaultSystem("""
+                        You are an expert at using a question to generate a document useful for answering the question.
+                        Given a question, generate a paragraph of text that answers the question.
+                        """)
                 .build();
 
         return chatClient;
@@ -72,13 +137,44 @@ public class ChatClientConfig {
     }
 
     private QuestionAnswerAdvisor buildQuestionAnswerAdvisor(VectorStore vectorStore,
-                                                             VectorStoreProperties vectorStoreProperties) {
+                                                             VectorStoreProperties vectorStoreProperties,
+                                                             QueryRewriter queryRewriter) {
         var request = SearchRequest.builder()
                 .topK(vectorStoreProperties.topK())
                 .similarityThreshold(vectorStoreProperties.similarityThreshold())
                 .build();
 
-        var advisor = QuestionAnswerAdvisor.builder(vectorStore)
+        var customVectorStore = new VectorStore() {
+
+            @Override
+            public void add(List<Document> documents) {
+                vectorStore.add(documents);
+            }
+
+            @Override
+            public void delete(List<String> idList) {
+                vectorStore.delete(idList);
+            }
+
+            @Override
+            public void delete(Filter.Expression filterExpression) {
+                vectorStore.delete(filterExpression);
+            }
+
+            @Override
+            public List<Document> similaritySearch(SearchRequest request) {
+                var rewrittenQueries = queryRewriter.rewrite(request.getQuery());
+                var context = rewrittenQueries.stream()
+                        .map(query -> SearchRequest.from(request).query(query).build())
+                        .map(vectorStore::similaritySearch)
+                        .filter(Objects::nonNull)
+                        .flatMap(List::stream)
+                        .toList();
+                return context;
+            }
+        };
+
+        var advisor = QuestionAnswerAdvisor.builder(customVectorStore)
                 .searchRequest(request)
                 .build();
 

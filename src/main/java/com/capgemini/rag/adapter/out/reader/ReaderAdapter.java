@@ -19,8 +19,8 @@ public class ReaderAdapter implements ReadDocumentContentPort {
 
     @Override
     public List<Document> readDocumentContent(MultipartFile file) {
-//       var documentContent = simpleDocumentReader.read(file);
-        var documentContent = aiDocumentReader.read(file);
+        var documentContent = simpleDocumentReader.read(file);
+//        var documentContent = aiDocumentReader.read(file);
         return documentContent;
     }
 }
