@@ -1,4 +1,4 @@
-package com.capgemini.rag.adapter.out.vectorstore.config;
+package com.capgemini.rag.common.client.vectorstore;
 
 import com.azure.ai.openai.OpenAIClientBuilder;
 import com.azure.core.credential.AzureKeyCredential;

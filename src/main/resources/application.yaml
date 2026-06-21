@@ -10,9 +10,10 @@ spring:
     vectorstore:
       elasticsearch:
         initialize-schema: false
-        index-name: ahoi
+        index-name: ${application.vectorstore.index-name}
         dimensions: 1536
         similarity: cosine
+
   elasticsearch:
     uris: ${ELASTIC_SEARCH_ENDPOINT}
 
@@ -48,13 +49,21 @@ application:
       dir: uploads
   vectorstore:
     top-k: 3
-    similarity-threshold: 0.5
+    similarity-threshold: 0
     api-key: ${ELASTIC_SEARCH_API_KEY}
     endpoint: ${spring.elasticsearch.uris}
+    index-name: ahoi
+    rank-constant: 60
   text-reader:
     pages-per-chunk: 1
   splitter:
     window-size: 3
     window-overlapping: 1
     fix-length-chunk-size: 800
+  reranker:
+    api-key: ${RERANK_API_KEY}
+    endpoint: ${RERANK_ENDPOINT}
+    model: rerank-2.5-lite
+    top-k: 3
+
 

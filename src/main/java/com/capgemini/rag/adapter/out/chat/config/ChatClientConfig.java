@@ -4,7 +4,8 @@ import com.azure.ai.openai.OpenAIClientBuilder;
 import com.azure.core.credential.AzureKeyCredential;
 import com.capgemini.rag.adapter.out.chat.helper.HydeQueryRewriter;
 import com.capgemini.rag.adapter.out.chat.helper.QueryRewriter;
-import com.capgemini.rag.adapter.out.vectorstore.config.VectorStoreProperties;
+import com.capgemini.rag.common.client.reranker.RerankerClient;
+import com.capgemini.rag.common.client.vectorstore.VectorStoreClient;
 import org.springframework.ai.azure.openai.AzureOpenAiChatModel;
 import org.springframework.ai.azure.openai.AzureOpenAiChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
@@ -54,8 +55,8 @@ public class ChatClientConfig {
     @Bean
     public ChatClient chatClient(ChatModel chatModel,
                                  ChatProperties chatProperties,
-                                 VectorStore vectorStore,
-                                 VectorStoreProperties vectorStoreProperties,
+                                 VectorStoreClient vectorStoreClient,
+                                 RerankerClient rerankerClient,
                                  // ZeroShotQueryRewriter queryRewriter
                                  // SubQueriesQueryRewriter queryRewriter
                                  // StepBackQueryRewriter queryRewriter
@@ -65,7 +66,7 @@ public class ChatClientConfig {
                 .defaultSystem(SYSTEM_PROMPT)
                 .defaultAdvisors(
                         buildMessageChatMemoryAdvisor(chatProperties),
-                        buildQuestionAnswerAdvisor(vectorStore, vectorStoreProperties, queryRewriter)
+                        buildQuestionAnswerAdvisor(vectorStoreClient, rerankerClient, queryRewriter)
                 )
                 .build();
 
@@ -136,41 +137,40 @@ public class ChatClientConfig {
         return advisor;
     }
 
-    private QuestionAnswerAdvisor buildQuestionAnswerAdvisor(VectorStore vectorStore,
-                                                             VectorStoreProperties vectorStoreProperties,
+    private QuestionAnswerAdvisor buildQuestionAnswerAdvisor(VectorStoreClient vectorStoreClient,
+                                                             RerankerClient rerankerClient,
                                                              QueryRewriter queryRewriter) {
-        var request = SearchRequest.builder()
-                .topK(vectorStoreProperties.topK())
-                .similarityThreshold(vectorStoreProperties.similarityThreshold())
-                .build();
+        var request = SearchRequest.builder().build();
 
         var customVectorStore = new VectorStore() {
 
             @Override
             public void add(List<Document> documents) {
-                vectorStore.add(documents);
+                vectorStoreClient.add(documents);
             }
 
             @Override
             public void delete(List<String> idList) {
-                vectorStore.delete(idList);
+                vectorStoreClient.delete(idList);
             }
 
             @Override
             public void delete(Filter.Expression filterExpression) {
-                vectorStore.delete(filterExpression);
+                vectorStoreClient.delete(filterExpression);
             }
 
             @Override
             public List<Document> similaritySearch(SearchRequest request) {
                 var rewrittenQueries = queryRewriter.rewrite(request.getQuery());
                 var context = rewrittenQueries.stream()
-                        .map(query -> SearchRequest.from(request).query(query).build())
-                        .map(vectorStore::similaritySearch)
+//                        .map(vectorStoreClient::similaritySearch)
+//                        .map(vectorStoreClient::keywordSearch)
+                        .map(vectorStoreClient::hybridSearch)
                         .filter(Objects::nonNull)
                         .flatMap(List::stream)
                         .toList();
-                return context;
+                var rerankedContext = rerankerClient.rerank(request.getQuery(), context);
+                return rerankedContext;
             }
         };
 
